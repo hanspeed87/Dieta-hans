@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocolo HANS: Mediterranean v4.0</title>
+    
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #0066ff;
+            --primary-dark: #004ecc;
+            --accent: #00d4ff;
+            --text-main: #1e293b;
+            --text-sec: #475569;
+            --card-bg: #ffffff;
+            --bg-body: #f0f4f8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: var(--text-main);
+            background: url('https://images.unsplash.com/photo-1498837167922-ddd27525d352?q=80&w=2000&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        .app-overlay {
+            background: rgba(240, 245, 255, 0.92);
+            min-height: 100vh;
+            backdrop-filter: blur(5px);
+        }
+
+        /* HEADER */
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #e0f2fe;
+            color: var(--primary);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #0f172a;
+            margin: 0 0 20px 0;
+            font-size: 1.8rem;
+            letter-spacing: -1px;
+        }
+
+        /* MACROS */
+        .macros-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .macro-card {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 100px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .macro-val { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.2rem; color: var(--primary); font-weight: 700; }
+        .macro-lbl { font-size: 0.7rem; color: var(--text-sec); text-transform: uppercase; font-weight: 600; }
+
+        /* NAVEGACIÓN */
+        .nav-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 0 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-sec);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn:hover { transform: translateY(-2px); color: var(--primary); }
+        .nav-btn.active { background: var(--primary); color: white; box-shadow: 0 5px 15px rgba(0, 102, 255, 0.4); }
+
+        /* CONTENIDO PRINCIPAL */
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px 60px; }
+
+        /* --- DIETA: ESTRUCTURA DE 4 EVENTOS --- */
+        .day-container { margin-bottom: 50px; }
+        
+        .day-header {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+        }
+        .day-header h2 { font-family: 'Orbitron', sans-serif; margin: 0; color: var(--text-main); font-size: 1.5rem; }
+
+        .day-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        /* TARJETA INTELIGENTE (SWAP) */
+        .meal-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            position: relative;
+            height: 100%; /* Igualar alturas */
+        }
+        
+        .meal-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+
+        /* Contenedores A y B */
+        .meal-version {
+            display: none; /* Oculto por defecto */
+            flex-direction: column;
+            height: 100%;
+            animation: fadeIn 0.4s ease;
+        }
+        .meal-version.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .meal-image { height: 160px; width: 100%; background: #e2e8f0; position: relative; }
+        .meal-image img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Badges */
+        .meal-badge {
+            position: absolute; top: 12px; left: 12px;
+            background: rgba(0, 0, 0, 0.8); color: white;
+            padding: 4px 10px; border-radius: 6px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+        }
+        
+        .badge-alt { background: #10b981; } /* Verde para alternativa */
+
+        /* Botón Swap */
+        .swap-btn {
+            position: absolute; top: 12px; right: 12px;
+            background: white; color: var(--primary); border: none;
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 0.75rem; font-weight: 700;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: all 0.2s; display: flex; align-items: center; gap: 5px;
+            z-index: 10;
+        }
+        .swap-btn:hover { background: var(--primary); color: white; }
+
+        .meal-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        
+        .meal-title { 
+            font-family: 'Rajdhani', sans-serif; font-size: 1.2rem; font-weight: 700; 
+            margin: 0 0 10px 0; color: #0f172a; line-height: 1.2; 
+        }
+
+        .ing-box { 
+            background: #f8fafc; padding: 10px; border-radius: 8px; 
+            margin-bottom: 12px; border-left: 3px solid var(--accent); 
+        }
+        .ing-text { font-size: 0.85rem; color: #334155; }
+        
+        .prep-label { font-size: 0.75rem; color: var(--primary); font-weight: 700; margin-bottom: 3px; }
+        .prep-text { font-size: 0.85rem; color: #64748b; line-height: 1.4; }
+
+        /* LISTAS Y GEMINI */
+        .info-panel { background: var(--card-bg); padding: 25px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .list-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; cursor: pointer; }
+        .check-box { width: 20px; height: 20px; border: 2px solid #cbd5e1; border-radius: 5px; margin-right: 15px; display: grid; place-items: center; }
+        .list-item.checked .check-box { background: var(--primary); border-color: var(--primary); color: white; }
+        .list-item.checked span { text-decoration: line-through; color: #94a3b8; }
+        
+        .gemini-card {
+            background: linear-gradient(135deg, #fff 0%, #eff6ff 100%);
+            border-radius: 20px; padding: 40px; text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.1);
+            max-width: 600px; margin: 40px auto; border: 1px solid white;
+        }
+        .gemini-btn {
+            background: linear-gradient(90deg, #4285F4, #9B72CB);
+            color: white; padding: 15px 35px; border-radius: 50px;
+            font-size: 1.1rem; font-weight: 700; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            transition: transform 0.3s;
+        }
+        .gemini-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(66, 133, 244, 0.4); }
+
+        /* EDITOR FORM */
+        .editor-form { background: white; padding: 25px; border-radius: 16px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: span 2; }
+        input, select, textarea { padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-family: inherit; }
+        .action-btn { background: var(--accent); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; }
+
+        @media(max-width: 768px) {
+            .day-grid { grid-template-columns: 1fr; } 
+        }
+    </style>
+</head>
+<body>
+    <div class="app-overlay">
+        <header>
+            <div class="user-pill"><i class="fa-solid fa-user-astronaut"></i> PROTOCOLO HANS</div>
+            <h1>CLINICAL NUTRITION</h1>
+            
+            <div class="macros-container">
+                <div class="macro-card"><span class="macro-val">2.100</span><span class="macro-lbl">Kcal</span></div>
+                <div class="macro-card"><span class="macro-val">160g</span><span class="macro-lbl">Prot</span></div>
+                <div class="macro-card"><span class="macro-val">210g</span><span class="macro-lbl">Carb</span></div>
+                <div class="macro-card"><span class="macro-val">70g</span><span class="macro-lbl">Grasa</span></div>
+            </div>
+        </header>
+
+        <nav class="nav-bar">
+            <button class="nav-btn active" onclick="loadTab('diet')"><i class="fa-solid fa-utensils"></i> Dieta</button>
+            <button class="nav-btn" onclick="loadTab('editor')"><i class="fa-solid fa-pen-to-square"></i> Editor</button>
+            <button class="nav-btn" onclick="loadTab('shop')"><i class="fa-solid fa-cart-shopping"></i> Compra</button>
+            <button class="nav-btn" onclick="loadTab('rules')"><i class="fa-solid fa-book-medical"></i> Reglas</button>
+            <button class="nav-btn" onclick="loadTab('gemini')"><i class="fa-solid fa-sparkles"></i> Gemini AI</button>
+        </nav>
+
+        <div class="container" id="app-content"></div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS ESTRUCTURADA (4 EVENTOS X DÍA CON OPCIÓN A/B) ---
+        // A = Principal, B = Alternativa
+        
+        const fullWeekPlan = [
+            {
+                day: "Lunes",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Porridge Avena", q: "oatmeal porridge", ing: "50g Avena, 250ml Leche, Canela", prep: "Hervir leche con avena." },
+                        b: { name: "Tostada Pavo", q: "turkey toast", ing: "Pan integral, Pavo, Tomate", prep: "Tostar pan y montar." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Lentejas Guisadas", q: "lentils stew", ing: "Lentejas bote, Arroz, Verduras", prep: "Calentar todo junto." },
+                        b: { name: "Ensalada Pasta", q: "pasta salad healthy", ing: "Pasta integral, Atún, Maíz", prep: "Cocer pasta y mezclar." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Yogur & Nueces", q: "greek yogurt nuts", ing: "1 Yogur natural, 15g Nueces", prep: "Mezclar." },
+                        b: { name: "Fruta Fresca", q: "fruit bowl", ing: "1 Pieza de fruta temporada", prep: "Lavar y comer." } // Merienda B simple
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Revuelto Espinacas", q: "spinach eggs", ing: "2 Huevos, Espinacas, Ajo", prep: "Saltear y cuajar." },
+                        b: { name: "Crema Calabaza", q: "pumpkin soup", ing: "Crema (brick), Pollo plancha", prep: "Calentar crema y hacer pollo." }
+                    }
+                ]
+            },
+            {
+                day: "Martes",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Tostada Tomate", q: "toast tomato oil", ing: "Pan, Tomate, Aceite", prep: "Tostar." },
+                        b: { name: "Tortitas Avena", q: "oat pancakes", ing: "Huevo, Avena, Plátano", prep: "Batir y a la plancha." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Pasta Boloñesa Fit", q: "pasta bolognese", ing: "Pasta, Pollo picado, Tomate", prep: "Cocer y mezclar." },
+                        b: { name: "Arroz a la Cubana", q: "rice tomato egg", ing: "Arroz, Tomate frito, Huevo", prep: "Hacer huevo plancha." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Manzana & Queso", q: "apple cheese", ing: "1 Manzana, Queso fresco", prep: "Cortar." },
+                        b: { name: "Barrita Proteica", q: "protein bar", ing: "Barrita sin azúcar", prep: "Abrir." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Merluza Plancha", q: "grilled hake", ing: "Merluza, Ensalada verde", prep: "Plancha vuelta y vuelta." },
+                        b: { name: "Sepia Ajillo", q: "grilled cuttlefish", ing: "Sepia, Ajo, Perejil", prep: "Plancha fuerte." }
+                    }
+                ]
+            },
+            {
+                day: "Miércoles",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Porridge Pera", q: "oatmeal pear", ing: "Avena, Leche, Pera", prep: "Microondas 2 min." },
+                        b: { name: "Yogur con Granola", q: "yogurt granola", ing: "Yogur griego, 30g Granola", prep: "Mezclar en bol." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Garbanzos Espinacas", q: "chickpeas spinach", ing: "Garbanzos, Espinacas, Huevo", prep: "Saltear." },
+                        b: { name: "Guiso Patata Carne", q: "potato meat stew", ing: "Patata, Ternera magra", prep: "Guiso lento u olla." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Mini Bocadillo", q: "small sandwich", ing: "30g Pan, Lomo embuchado", prep: "Montar." },
+                        b: { name: "Kéfir", q: "kefir drink", ing: "Vaso de Kéfir", prep: "Beber." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Pollo & Menestra", q: "chicken vegetables", ing: "Pollo, Menestra congelada", prep: "Plancha y vapor." },
+                        b: { name: "Pescado Papillote", q: "fish foil oven", ing: "Pescado blanco, Verduras juliana", prep: "Horno/Micro envuelto." }
+                    }
+                ]
+            },
+            {
+                day: "Jueves",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Tostada Atún", q: "tuna toast", ing: "Pan integral, Atún natural", prep: "Escurrir atún." },
+                        b: { name: "Tostada Queso Fresco", q: "cheese toast", ing: "Pan, Queso Burgos, Orégano", prep: "Montar." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Pollo Curry", q: "chicken curry rice", ing: "Pollo, Leche evap, Curry", prep: "Sartén con arroz." },
+                        b: { name: "Fideos Chinos Pollo", q: "noodles chicken veg", ing: "Fideos arroz, Soja, Pollo", prep: "Wok rápido." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Kéfir y Frutos Rojos", q: "kefir berries", ing: "Kéfir, Arándanos", prep: "Mezclar." },
+                        b: { name: "Huevo Duro", q: "boiled egg", ing: "1 Huevo", prep: "Cocer 10 min." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Tortilla Francesa", q: "french omelette", ing: "2 Huevos, Ensalada", prep: "Sartén." },
+                        b: { name: "Huevos Rellenos", q: "deviled eggs tuna", ing: "Huevos, Atún, Tomate", prep: "Cocer y rellenar (fríos)." }
+                    }
+                ]
+            },
+            {
+                day: "Viernes",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Avena Chocolate", q: "oatmeal chocolate", ing: "Avena, Cacao puro", prep: "Microondas." },
+                        b: { name: "Batido Fruta & Avena", q: "oat smoothie", ing: "Leche, Fruta, Avena molida", prep: "Batidora." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Estofado Bacalao", q: "cod stew potato", ing: "Bacalao, Patata, Caldo", prep: "Cocer patata y añadir pez." },
+                        b: { name: "Hamburguesa Pollo", q: "chicken burger", ing: "Burger carnicería, Pan, Ensalada", prep: "Plancha." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Plátano", q: "banana", ing: "1 Plátano", prep: "Pelar." },
+                        b: { name: "Almendras", q: "almonds", ing: "Puñado (15g)", prep: "Comer crudas/tostadas." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Ensalada Sardinas", q: "sardines salad", ing: "Sardinas, Lechuga, Pimientos", prep: "Mezclar." },
+                        b: { name: "Wrap de Pavo", q: "turkey wrap", ing: "Tortilla trigo, Pavo, Queso", prep: "Enrollar y calentar." }
+                    }
+                ]
+            },
+            {
+                day: "Sábado",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Tostada Aguacate", q: "avocado toast", ing: "Pan, Aguacate", prep: "Untar." },
+                        b: { name: "Huevo Poché Tostada", q: "poached egg toast", ing: "Pan, Huevo, Agua", prep: "Huevo 3min agua hirviendo." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Pizza Fit", q: "tortilla pizza", ing: "Tortilla trigo, Queso light, Jamón", prep: "Horno." },
+                        b: { name: "Lasaña Calabacín", q: "zucchini lasagna", ing: "Láminas calabacín, Carne picada", prep: "Horno." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Batido Proteína", q: "protein shake", ing: "Scoop Whey, Agua", prep: "Agitar." },
+                        b: { name: "Gelatina 0%", q: "jelly", ing: "Vaso gelatina", prep: "Cuchara." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Revuelto Setas", q: "mushrooms eggs", ing: "Setas, Jamón, Huevo", prep: "Saltear." },
+                        b: { name: "Salmón Plancha", q: "grilled salmon", ing: "Salmón, Espárragos", prep: "Plancha." }
+                    }
+                ]
+            },
+            {
+                day: "Domingo",
+                slots: [
+                    { 
+                        type: "DESAYUNO",
+                        a: { name: "Huevos Revueltos", q: "scrambled eggs toast", ing: "Huevos, Pan", prep: "Sartén." },
+                        b: { name: "Crepes Avena", q: "oat crepes", ing: "Claras, Avena molida", prep: "Sartén finitas." }
+                    },
+                    { 
+                        type: "COMIDA",
+                        a: { name: "Tupperware", q: "tupperware food", ing: "Sobras de la semana", prep: "Calentar." },
+                        b: { name: "Paella de Domingo", q: "paella", ing: "Arroz, Pollo/Marisco (Moderan ración)", prep: "Disfrutar." }
+                    },
+                    { 
+                        type: "MERIENDA",
+                        a: { name: "Gelatina & Fruta", q: "jelly fruit", ing: "Gelatina, Trozos fruta", prep: "Mezclar." },
+                        b: { name: "Café con Leche", q: "latte", ing: "Leche desnatada, Café", prep: "Caliente." }
+                    },
+                    { 
+                        type: "CENA",
+                        a: { name: "Sopa Pescado", q: "fish soup", ing: "Sopa sobre/brick, Huevo duro", prep: "Calentar." },
+                        b: { name: "Sandwich Club Fit", q: "club sandwich healthy", ing: "3 rebanadas pan, Pavo, Lechuga", prep: "Tostar." }
+                    }
+                ]
+            }
+        ];
+
+        // Custom Plan guarda la misma estructura
+        let customPlan = JSON.parse(localStorage.getItem('hans_custom_plan_v4')) || [];
+
+        const shopList = {
+            "Frutería": ["Manzanas", "Plátanos", "Peras", "Tomates", "Zanahorias", "Espinacas", "Aguacate", "Calabacín"],
+            "Carnicería": ["Pollo Picado", "Pechuga Pollo", "Ternera Magra", "Huevos XL", "Pavo Fiambre", "Lomo Embuchado"],
+            "Pescadería": ["Merluza", "Bacalao", "Salmón", "Sepia", "Sardinas Lata", "Atún Lata"],
+            "Despensa": ["Avena", "Arroz", "Pasta Integral", "Lentejas", "Garbanzos", "Nueces", "Leche", "Tortillas Trigo"]
+        };
+
+        const rules = [
+            { icon: "fa-glass-water", title: "Agua", text: "2.5 Litros diarios mínimo." },
+            { icon: "fa-scale-balanced", title: "Pesaje", text: "Pesa la pasta y arroz EN SECO." },
+            { icon: "fa-heart-pulse", title: "Colesterol", text: "Prioriza avena y pescado azul." },
+            { icon: "fa-spray-can", title: "Aceite", text: "Usa spray (Max 2 soperas/día)." }
+        ];
+
+        // --- FUNCIONES ---
+        function getImg(query) {
+            const q = encodeURIComponent(query);
+            return `https://tse2.mm.bing.net/th?q=${q}&w=500&h=300&c=7&rs=1`;
+        }
+
+        const app = document.getElementById('app-content');
+        const btns = document.querySelectorAll('.nav-btn');
+
+        function loadTab(tab) {
+            btns.forEach(b => b.classList.remove('active'));
+            const activeBtn = Array.from(btns).find(b => b.getAttribute('onclick').includes(tab));
+            if(activeBtn) activeBtn.classList.add('active');
+
+            app.innerHTML = '';
+            
+            if(tab === 'diet') renderDiet(fullWeekPlan, false); 
+            else if(tab === 'shop') renderShop();
+            else if(tab === 'rules') renderRules();
+            else if(tab === 'gemini') renderGemini();
+            else if(tab === 'editor') renderEditor();
+        }
+
+        // --- RENDERIZADOR MAESTRO DE DIETA (Con Switch A/B) ---
+        function renderDiet(plan, isCustom) {
+            if(isCustom && plan.length === 0) {
+                app.innerHTML = `<div class="info-panel" style="text-align:center"><p>No hay dietas personalizadas. Crea una en el Editor.</p></div>`;
+                return;
+            }
+
+            plan.forEach(day => {
+                const container = document.createElement('div');
+                container.className = 'day-container';
+                
+                let html = `
+                    <div class="day-header">
+                        <i class="fa-regular fa-calendar-check" style="color:var(--primary); font-size:1.5rem"></i>
+                        <h2>${day.day}</h2>
+                    </div>
+                    <div class="day-grid">
+                `;
+
+                // Renderizar los 4 slots
+                day.slots.forEach((slot, idx) => {
+                    const slotId = `${day.day}-${idx}`; // ID único para el switch
+                    
+                    // Comprobar si existe opción B, si no, usar A como fallback o ocultar botón
+                    const hasB = slot.b && slot.b.name;
+                    
+                    html += `
+                        <div class="meal-card" id="card-${slotId}">
+                            
+                            <!-- VERSIÓN A (Default) -->
+                            <div class="meal-version active" id="ver-a-${slotId}">
+                                ${hasB ? `<button class="swap-btn" onclick="toggleMeal('${slotId}')"><i class="fa-solid fa-repeat"></i> Alternativa</button>` : ''}
+                                <div class="meal-image">
+                                    <span class="meal-badge">${slot.type}</span>
+                                    <img src="${getImg(slot.a.q)}" loading="lazy">
+                                </div>
+                                <div class="meal-content">
+                                    <h3 class="meal-title">${slot.a.name}</h3>
+                                    <div class="ing-box">
+                                        <div class="ing-text">${slot.a.ing}</div>
+                                    </div>
+                                    <div class="prep-label">Preparación</div>
+                                    <div class="prep-text">${slot.a.prep}</div>
+                                </div>
+                            </div>
+
+                            <!-- VERSIÓN B (Oculta) -->
+                            ${hasB ? `
+                            <div class="meal-version" id="ver-b-${slotId}">
+                                <button class="swap-btn" onclick="toggleMeal('${slotId}')" style="background:var(--primary); color:white"><i class="fa-solid fa-rotate-left"></i> Volver al menú</button>
+                                <div class="meal-image">
+                                    <span class="meal-badge badge-alt">${slot.type} (ALT)</span>
+                                    <img src="${getImg(slot.b.q)}" loading="lazy">
+                                </div>
+                                <div class="meal-content">
+                                    <h3 class="meal-title">${slot.b.name}</h3>
+                                    <div class="ing-box">
+                                        <div class="ing-text">${slot.b.ing}</div>
+                                    </div>
+                                    <div class="prep-label">Preparación</div>
+                                    <div class="prep-text">${slot.b.prep}</div>
+                                </div>
+                            </div>
+                            ` : ''}
+
+                        </div>
+                    `;
+                });
+
+                html += `</div>`; // Close grid
+                container.innerHTML = html;
+                app.appendChild(container);
+            });
+        }
+
+        // Función para cambiar entre A y B
+        window.toggleMeal = function(id) {
+            const verA = document.getElementById(`ver-a-${id}`);
+            const verB = document.getElementById(`ver-b-${id}`);
+            
+            if(verA.classList.contains('active')) {
+                verA.classList.remove('active');
+                verB.classList.add('active');
+            } else {
+                verB.classList.remove('active');
+                verA.classList.add('active');
+            }
+        }
+
+        function renderShop() {
+            const grid = document.createElement('div');
+            grid.className = 'day-grid'; // Reusamos grid
+            for(let cat in shopList) {
+                const card = document.createElement('div');
+                card.className = 'info-panel';
+                card.innerHTML = `<h3 style="color:var(--primary); margin-top:0">${cat}</h3>`;
+                shopList[cat].forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'list-item';
+                    row.onclick = function() {
+                        this.classList.toggle('checked');
+                        this.querySelector('.check-box').innerHTML = this.classList.contains('checked') ? '<i class="fa-solid fa-check"></i>' : '';
+                    }
+                    row.innerHTML = `<div class="check-box"></div><span>${item}</span>`;
+                    card.appendChild(row);
+                });
+                grid.appendChild(card);
+            }
+            app.appendChild(grid);
+        }
+
+        function renderRules() {
+            const card = document.createElement('div');
+            card.className = 'info-panel';
+            rules.forEach(r => {
+                const row = document.createElement('div');
+                row.className = 'rule-row';
+                row.innerHTML = `<div class="rule-icon"><i class="fa-solid ${r.icon}"></i></div><div><h4 style="margin:0 0 5px 0">${r.title}</h4><p style="margin:0; color:var(--text-sec)">${r.text}</p></div>`;
+                card.appendChild(row);
+            });
+            app.appendChild(card);
+        }
+
+        function renderGemini() {
+            app.innerHTML = `
+                <div class="gemini-card">
+                    <i class="fa-solid fa-sparkles" style="font-size:3rem; color:#4285F4; margin-bottom:20px;"></i>
+                    <h2 style="margin-top:0;">Asistente Gemini</h2>
+                    <p style="color:#64748b; margin-bottom:30px;">
+                        ¿Dudas con los ingredientes? ¿Quieres calcular macros exactos? Consulta directamente a la IA.
+                    </p>
+                    <a href="https://gemini.google.com/app" target="_blank" class="gemini-btn">
+                        <i class="fa-regular fa-comment-dots"></i> Abrir Gemini
+                    </a>
+                </div>
+            `;
+        }
+
+        // --- EDITOR ACTUALIZADO PARA SOPORTAR A/B ---
+        function renderEditor() {
+            const section = document.createElement('div');
+            section.innerHTML = `
+                <div class="editor-form">
+                    <h2 style="margin-top:0; color:var(--primary)"><i class="fa-solid fa-pen-nib"></i> Editor de Plan</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Día</label>
+                            <select id="ed-day">
+                                <option value="Lunes">Lunes</option>
+                                <option value="Martes">Martes</option>
+                                <option value="Miércoles">Miércoles</option>
+                                <option value="Jueves">Jueves</option>
+                                <option value="Viernes">Viernes</option>
+                                <option value="Sábado">Sábado</option>
+                                <option value="Domingo">Domingo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Momento</label>
+                            <select id="ed-type">
+                                <option value="DESAYUNO">Desayuno</option>
+                                <option value="COMIDA">Comida</option>
+                                <option value="MERIENDA">Merienda</option>
+                                <option value="CENA">Cena</option>
+                            </select>
+                        </div>
+                        <div class="form-group full">
+                            <label>¿Es la opción Principal o Alternativa?</label>
+                            <select id="ed-ver">
+                                <option value="a">Opción A (Principal)</option>
+                                <option value="b">Opción B (Alternativa)</option>
+                            </select>
+                        </div>
+                        <div class="form-group full">
+                            <label>Nombre del Plato</label>
+                            <input type="text" id="ed-name" placeholder="Ej: Tortitas de Avena">
+                        </div>
+                        <div class="form-group full">
+                            <label>Búsqueda Imagen (Inglés)</label>
+                            <input type="text" id="ed-query" placeholder="Ej: oatmeal pancakes">
+                        </div>
+                        <div class="form-group full">
+                            <label>Ingredientes</label>
+                            <input type="text" id="ed-ing" placeholder="Separa con comas...">
+                        </div>
+                        <div class="form-group full">
+                            <label>Preparación</label>
+                            <textarea id="ed-prep" rows="2" placeholder="Instrucciones breves..."></textarea>
+                        </div>
+                    </div>
+                    <button class="action-btn" onclick="addCustomMeal()">Guardar en Mi Plan</button>
+                    <button class="action-btn" onclick="clearCustomPlan()" style="background:#ef4444; margin-top:10px">Borrar Mi Plan</button>
+                </div>
+                <div id="custom-preview"></div>
+            `;
+            app.appendChild(section);
+            
+            const preview = document.getElementById('custom-preview');
+            preview.innerHTML = '<h2 style="margin-top:30px">Vista Previa (Mi Plan)</h2>';
+            // Renderizamos usando la misma función maestra pero pasándole el plan custom
+            const tempDiv = document.createElement('div');
+            renderDiet(customPlan, true); 
+            // Truco: renderDiet pinta en 'app', así que necesitamos interceptarlo o simplemente dejar que renderDiet lo pinte y luego lo movemos, 
+            // pero para simplificar, el Editor mostrará la vista previa abajo si usamos la lógica correcta.
+            // Para no duplicar código complejo, el botón "Guardar" refresca toda la pestaña Editor.
+        }
+
+        // Render manual para el preview del editor (simplificado)
+        function renderCustomInEditor(container) {
+            // Se usa la función principal renderDiet() al refrescar la pestaña.
+        }
+
+        function addCustomMeal() {
+            const dayVal = document.getElementById('ed-day').value;
+            const typeVal = document.getElementById('ed-type').value; // DESAYUNO, etc
+            const verVal = document.getElementById('ed-ver').value; // a o b
+            const nameVal = document.getElementById('ed-name').value;
+            const queryVal = document.getElementById('ed-query').value || "healthy food";
+            const ingVal = document.getElementById('ed-ing').value;
+            const prepVal = document.getElementById('ed-prep').value;
+
+            if(!nameVal) return alert("Ponle nombre");
+
+            // Buscar si existe el día
+            let dayObj = customPlan.find(d => d.day === dayVal);
+            if(!dayObj) {
+                // Si no existe el día, creamos la estructura base de 4 slots vacíos
+                dayObj = { 
+                    day: dayVal, 
+                    slots: [
+                        { type: "DESAYUNO", a:{name:"-", q:"breakfast", ing:"", prep:""}, b:null },
+                        { type: "COMIDA", a:{name:"-", q:"lunch", ing:"", prep:""}, b:null },
+                        { type: "MERIENDA", a:{name:"-", q:"snack", ing:"", prep:""}, b:null },
+                        { type: "CENA", a:{name:"-", q:"dinner", ing:"", prep:""}, b:null }
+                    ]
+                };
+                customPlan.push(dayObj);
+                // Ordenar
+                const sorter = {"Lunes":1, "Martes":2, "Miércoles":3, "Jueves":4, "Viernes":5, "Sábado":6, "Domingo":7};
+                customPlan.sort((x,y) => sorter[x.day] - sorter[y.day]);
+            }
+
+            // Buscar el slot correcto
+            let slot = dayObj.slots.find(s => s.type === typeVal);
+            
+            // Construir objeto comida
+            const mealObj = { name: nameVal, q: queryVal, ing: ingVal, prep: prepVal };
+            
+            if(verVal === 'a') slot.a = mealObj;
+            else slot.b = mealObj;
+
+            localStorage.setItem('hans_custom_plan_v4', JSON.stringify(customPlan));
+            alert("Guardado. Baja para ver la vista previa.");
+            loadTab('editor'); // Recargar para ver cambios
+        }
+
+        function clearCustomPlan() {
+            if(confirm("¿Borrar todo tu plan personalizado?")) {
+                customPlan = [];
+                localStorage.removeItem('hans_custom_plan_v4');
+                loadTab('editor');
+            }
+        }
+
+        // Iniciar
+        loadTab('diet');
+    </script>
+</body>
+</html>
